@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>liuyuchen012 · 动画+翻牌介绍</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #f6f8fa;
+    color: #1f2328;
+    padding: 16px;
+  }
+  .card {
+    max-width: 860px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid #d0d7de;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid #eaeef2;
+    background: #f6f8fa;
+    font-size: 12px;
+    color: #57606a;
+  }
+  .topbar b { color: #1f2328; }
+  .mode-btn {
+    border: 1px solid #d0d7de;
+    background: #fff;
+    color: #0969da;
+    padding: 5px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .mode-btn:hover { background: #ddf4ff; }
+  .stage { padding: 20px; }
+  .type-line {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    min-height: 30px;
+  }
+  .cursor {
+    display: inline-block;
+    width: 2px;
+    height: 20px;
+    background: #0969da;
+    vertical-align: middle;
+    animation: blink 0.9s infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .sub {
+    color: #57606a;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #d0d7de;
+    font-size: 12px;
+    font-weight: 600;
+    background: #f6f8fa;
+    color: #57606a;
+    transition: all 0.25s;
+  }
+  .chip.active {
+    background: #ddf4ff;
+    border-color: #0969da;
+    color: #0969da;
+    transform: translateY(-1px);
+  }
+  .carousel {
+    border: 1px solid #d0d7de;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+    min-height: 86px;
+    transition: opacity 0.35s;
+  }
+  .carousel h3 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: #0969da;
+  }
+  .carousel p {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: #57606a;
+    line-height: 1.5;
+  }
+  .game-board {
+    display: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .game-board.show { display: grid; }
+  .gcard {
+    border: 1px solid #d0d7de;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #fff;
+    user-select: none;
+  }
+  .gcard:hover { border-color: #0969da; background: #f8fbff; }
+  .gcard.selected { border-color: #0969da; background: #ddf4ff; }
+  .gcard.matched {
+    border-color: #1a7f37;
+    background: #dafbe1;
+    color: #1a7f37;
+    pointer-events: none;
+    font-weight: 600;
+  }
+  .gcard.wrong {
+    border-color: #cf222e;
+    background: #ffebe9;
+    animation: shake 0.3s;
+  }
+  @keyframes shake {
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  .status {
+    font-size: 12.5px;
+    color: #57606a;
+    margin-top: 10px;
+  }
+  @media (max-width: 560px) {
+    .game-board { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="topbar">
+    <div><b>liuyuchen012 / README.md</b> · 动画+互动介绍</div>
+    <button class="mode-btn" id="toggleBtn" onclick="toggleGame()">🎮 进入翻牌游戏</button>
+  </div>
+
+  <div class="stage">
+    <div class="type-line"><span id="typed"></span><span class="cursor"></span></div>
+    <div class="sub">Python × .NET 双修全栈玩家 · 务实造物 · 持续重构</div>
+
+    <div class="chips" id="chips"></div>
+
+    <div class="carousel" id="carousel">
+      <h3 id="projTitle"></h3>
+      <p id="projDesc"></p>
+    </div>
+
+    <div class="game-board" id="gameBoard"></div>
+    <div class="status" id="gameStatus"></div>
+  </div>
+</div>
+
+<script>
+  const techs = [
+    "Python / ASP.NET Core",
+    "WPF (.NET 10.0)",
+    "Vue 3 + TypeScript",
+    "SQLite + EF Core",
+    "Valaxy 静态博客"
+  ];
+
+  const projects = [
+    {
+      title: "📋 课堂打卡系统 (check-in)",
+      desc: "WPF 桌面客户端 + ASP.NET Core 服务端 · 多端同步 · RSA-2048 签名认证，从 Python Tkinter + Flask 重制升级为 .NET。"
+    },
+    {
+      title: "📁 内网文件互传 v2.0",
+      desc: "Python + HTML 混合开发的全新内网文件传输工具，轻量实用。"
+    },
+    {
+      title: "🧮 calculator.io & 个人博客",
+      desc: "纯 Python 命令行计算器；liuyuchen012.github.io 基于 Valaxy (Vue 3 + Vite)。"
+    },
+    {
+      title: "📊 开源活跃与迭代习惯",
+      desc: "近期活跃于 AuthMeReloaded、dynmap、whitelistset，保持稳定贡献和对重构的追求。"
+    }
+  ];
+
+  const chipsEl = document.getElementById("chips");
+  techs.forEach((t, i) => {
+    const d = document.createElement("div");
+    d.className = "chip" + (i === 0 ? " active" : "");
+    d.textContent = t;
+    chipsEl.appendChild(d);
+  });
+  const chipEls = [...document.querySelectorAll(".chip")];
+
+  // 打字机
+  const text = "👋 你好，我是 liuyuchen012";
+  const typedEl = document.getElementById("typed");
+  let ti = 0;
+  function typeLoop() {
+    if (ti <= text.length) {
+      typedEl.textContent = text.slice(0, ti++);
+      setTimeout(typeLoop, 70);
+    }
+  }
+  typeLoop();
+
+  // 技术栈 + 项目自动轮播
+  let idx = 0;
+  function renderCarousel() {
+    chipEls.forEach((c, i) => c.classList.toggle("active", i === idx % techs.length));
+    const p = projects[idx % projects.length];
+    const carousel = document.getElementById("carousel");
+    carousel.style.opacity = "0";
+    setTimeout(() => {
+      document.getElementById("projTitle").textContent = p.title;
+      document.getElementById("projDesc").textContent = p.desc;
+      carousel.style.opacity = "1";
+    }, 180);
+    idx++;
+  }
+  renderCarousel();
+  let timer = setInterval(renderCarousel, 3200);
+
+  // 翻牌配对游戏
+  const pairs = [
+    { id: 1, left: "Python / ASP.NET Core", right: "课堂打卡系统服务端 + 内网互传工具" },
+    { id: 2, left: "WPF (.NET 10.0)", right: "班级电子白板打卡桌面客户端" },
+    { id: 3, left: "Vue 3 + TypeScript", right: "Valaxy 个人静态博客 (liuyuchen012.github.io)" },
+    { id: 4, left: "SQLite + EF Core", right: "轻量本地存储与数据访问层" }
+  ];
+
+  let inGame = false;
+  let leftSel = null, rightSel = null, matched = 0, lock = false;
+
+  function shuffle(a) { return a.slice().sort(() => Math.random() - 0.5); }
+
+  function toggleGame() {
+    inGame = !inGame;
+    clearInterval(timer);
+    const btn = document.getElementById("toggleBtn");
+    const board = document.getElementById("gameBoard");
+    const status = document.getElementById("gameStatus");
+
+    if (inGame) {
+      btn.textContent = "✨ 返回自动演示";
+      board.classList.add("show");
+      document.querySelector(".carousel").style.display = "none";
+      initGame();
+    } else {
+      btn.textContent = "🎮 进入翻牌游戏";
+      board.classList.remove("show");
+      status.textContent = "";
+      document.querySelector(".carousel").style.display = "block";
+      timer = setInterval(renderCarousel, 3200);
+      renderCarousel();
+    }
+  }
+
+  function initGame() {
+    leftSel = null; rightSel = null; matched = 0; lock = false;
+    const board = document.getElementById("gameBoard");
+    board.innerHTML = "";
+    document.getElementById("gameStatus").textContent = "已配对 0 / 4";
+
+    shuffle(pairs).forEach(p => {
+      const c = document.createElement("div");
+      c.className = "gcard";
+      c.textContent = "🔧 " + p.left;
+      c.dataset.id = p.id;
+      c.dataset.side = "left";
+      c.onclick = () => pick(c, "left");
+      board.appendChild(c);
+    });
+
+    shuffle(pairs).forEach(p => {
+      const c = document.createElement("div");
+      c.className = "gcard";
+      c.textContent = "📌 " + p.right;
+      c.dataset.id = p.id;
+      c.dataset.side = "right";
+      c.onclick = () => pick(c, "right");
+      board.appendChild(c);
+    });
+  }
+
+  function pick(card, side) {
+    if (lock || card.classList.contains("matched")) return;
+    if (side === "left") {
+      if (leftSel) leftSel.classList.remove("selected");
+      leftSel = card;
+    } else {
+      if (rightSel) rightSel.classList.remove("selected");
+      rightSel = card;
+    }
+    card.classList.add("selected");
+    if (leftSel && rightSel) check();
+  }
+
+  function check() {
+    const status = document.getElementById("gameStatus");
+    if (leftSel.dataset.id === rightSel.dataset.id) {
+      leftSel.classList.remove("selected");
+      rightSel.classList.remove("selected");
+      leftSel.classList.add("matched");
+      rightSel.classList.add("matched");
+      matched++;
+      status.textContent = `已配对 ${matched} / 4`;
+      leftSel = null; rightSel = null;
+      if (matched === 4) status.textContent = "🎉 全部解锁！这就是 liuyuchen012 的技术拼图。";
+    } else {
+      lock = true;
+      leftSel.classList.add("wrong");
+      rightSel.classList.add("wrong");
+      setTimeout(() => {
+        leftSel.classList.remove("wrong", "selected");
+        rightSel.classList.remove("wrong", "selected");
+        leftSel = null; rightSel = null; lock = false;
+      }, 450);
+    }
+  }
+</script>
+</body>
+</html>
